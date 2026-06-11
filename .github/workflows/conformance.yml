@@ -1,0 +1,206 @@
+name: Conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Check pure organ contract
+        run: |
+          python -c "
+          from organ import decide
+          import inspect
+
+          sig = inspect.signature(decide)
+          params = list(sig.parameters.keys())
+          assert params == ['state', 'context'], f'Expected (state, context), got {params}'
+
+          print('decide(state, context) signature correct')
+          "
+
+      - name: Test empty state (fail-safe)
+        run: |
+          python -c "
+          from organ import decide
+          result = decide({}, {})
+
+          assert 'output' in result
+          assert 'rationale' in result
+          assert 'self_metric' in result
+          assert 'confidence' in result['self_metric']
+
+          conf = result['self_metric']['confidence']
+          assert 0.0 <= conf <= 1.0, f'Confidence {conf} out of range'
+          out = result['output']
+          assert out['actions'] == []
+          assert out['needs_approval'] == []
+          assert out['needs_approval_count'] == 0
+          assert out['new_action_count'] == 0
+          assert out['has_new'] is False
+
+          print(f'Empty state handled (confidence: {conf})')
+          "
+
+      - name: Test with sample states
+        run: |
+          python -c "
+          from organ import decide
+          import json
+          from pathlib import Path
+
+          expected = {
+              'no_approvals.json':      (0, 0),
+              'new_approval.json':      (1, 1),
+              'already_surfaced.json':  (1, 0),
+          }
+          samples_dir = Path('samples')
+          for name, (want_needs, want_new) in expected.items():
+              with open(samples_dir / name) as f:
+                  sample = json.load(f)
+              result = decide(sample.get('state', {}), sample.get('context', {}))
+              out = result['output']
+
+              assert isinstance(out, dict)
+              assert 0.0 <= result['self_metric']['confidence'] <= 1.0
+              assert out['needs_approval_count'] == want_needs, \
+                  f'{name}: expected {want_needs} needs_approval, got {out[\"needs_approval_count\"]}'
+              assert out['new_action_count'] == want_new, \
+                  f'{name}: expected {want_new} new actions, got {out[\"new_action_count\"]}'
+
+              print(f'{name}: needs={out[\"needs_approval_count\"]} new={out[\"new_action_count\"]}')
+          "
+
+      - name: Run unit tests
+        run: |
+          python -m pytest test_organ.py -v --tb=short
+
+      - name: Check output shape
+        run: |
+          python -c "
+          from organ import decide
+
+          state = {'deployments': [
+              {'id': 'd1', 'status': 'NEEDS_APPROVAL', 'createdAt': 't',
+               'meta': {'commitMessage': 'feat: x', 'commitAuthor': 'a', 'branch': 'main'},
+               'service': {'id': 's1', 'name': 'web'}}
+          ]}
+          result = decide(state, {'surfaced_correlation_ids': []})
+          out = result['output']
+
+          required = {'actions', 'needs_approval', 'needs_approval_count',
+                      'new_action_count', 'has_new'}
+          assert required.issubset(out.keys()), f'missing: {required - set(out.keys())}'
+          assert isinstance(out['actions'], list)
+          assert isinstance(out['needs_approval'], list)
+          assert isinstance(out['needs_approval_count'], int)
+          assert isinstance(out['has_new'], bool)
+          action = out['actions'][0]
+          assert set(action.keys()) == {'correlation_id', 'title', 'context'}
+
+          print(f'Output shape valid (new={out[\"new_action_count\"]})')
+          "
+
+      - name: Check determinism
+        run: |
+          python -c "
+          from organ import decide
+
+          state = {'deployments': [
+              {'id': 'd1', 'status': 'NEEDS_APPROVAL',
+               'meta': {'commitMessage': 'm', 'commitAuthor': 'a', 'branch': 'main'},
+               'service': {'id': 's1', 'name': 'web'}},
+              {'id': 'q1', 'status': 'QUEUED', 'service': {'id': 's1', 'name': 'web'}}
+          ]}
+          context = {'surfaced_correlation_ids': ['other']}
+
+          r1 = decide(state, context)
+          r2 = decide(state, context)
+
+          assert r1 == r2, 'organ is not deterministic'
+          print('Organ is deterministic (same input -> same output)')
+          "
+
+      - name: Check no external dependencies
+        run: |
+          python -c "
+          import ast
+
+          with open('organ.py') as f:
+              tree = ast.parse(f.read())
+
+          imports = []
+          for node in ast.walk(tree):
+              if isinstance(node, ast.Import):
+                  for alias in node.names:
+                      imports.append(alias.name)
+              elif isinstance(node, ast.ImportFrom):
+                  imports.append(node.module)
+
+          stdlib_allowed = {'typing', 'json', 'os', 'sys'}
+          external = [imp for imp in imports if imp and imp not in stdlib_allowed]
+
+          assert not external, f'Non-stdlib imports found: {external}'
+          print(f'Pure organ: stdlib-only (imports: {imports})')
+          "
+
+      - name: Exercise CLI adapter against samples
+        run: |
+          set -euo pipefail
+          for sample in samples/*.json; do
+            name="$(basename "$sample")"
+            python organ.py < "$sample" | python -m json.tool > /dev/null
+            echo "CLI OK: $name"
+          done
+
+      - name: Summary
+        run: |
+          python -c "
+          from organ import decide
+
+          result = decide(
+              {'deployments': [
+                  {'id': 'dep-1234', 'status': 'NEEDS_APPROVAL', 'createdAt': 't',
+                   'meta': {'commitMessage': 'feat: behind-pr-updater', 'commitAuthor': 'droid', 'branch': 'main'},
+                   'service': {'id': 's1', 'name': 'web'}},
+                  {'id': 'q1', 'status': 'QUEUED', 'service': {'id': 's1', 'name': 'web'}},
+                  {'id': 'q2', 'status': 'QUEUED', 'service': {'id': 's1', 'name': 'web'}}
+              ]},
+              {'surfaced_correlation_ids': []},
+          )
+          out = result['output']
+
+          print()
+          print('=' * 50)
+          print('ORGAN CONFORMANCE VERIFIED')
+          print('=' * 50)
+          print('Return shape: ok')
+          print('Pure function: ok')
+          print('Deterministic: ok')
+          print('Fail-safe on empty state: ok')
+          print('Stdlib-only: ok')
+          print()
+          print(f'New approval alerts: {out[\"new_action_count\"]}')
+          print(f'Title: {out[\"actions\"][0][\"title\"]}')
+          print(f'Queued behind: {out[\"actions\"][0][\"context\"][\"queued_behind\"]}')
+          print(f'Confidence: {result[\"self_metric\"][\"confidence\"]:.1%}')
+          print('=' * 50)
+          "

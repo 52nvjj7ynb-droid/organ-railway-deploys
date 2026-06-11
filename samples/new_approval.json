@@ -1,0 +1,34 @@
+{
+  "state": {
+    "deployments": [
+      {
+        "id": "dep-needs-approval-1234",
+        "status": "NEEDS_APPROVAL",
+        "createdAt": "2026-06-11T09:00:00Z",
+        "meta": {
+          "commitMessage": "feat(merge-queue): add behind-pr-updater workflow for BEHIND+armed PR rebase",
+          "commitAuthor": "52nvjj7ynb-droid",
+          "branch": "main"
+        },
+        "service": {"id": "26c70ef1-1ff1-4211-9f6f-7155a47f3a2c", "name": "web"}
+      },
+      {
+        "id": "dep-queued-a",
+        "status": "QUEUED",
+        "createdAt": "2026-06-11T09:01:00Z",
+        "meta": {"commitMessage": "test: integration", "commitAuthor": "52nvjj7ynb-droid", "branch": "main"},
+        "service": {"id": "26c70ef1-1ff1-4211-9f6f-7155a47f3a2c", "name": "web"}
+      },
+      {
+        "id": "dep-queued-b",
+        "status": "QUEUED",
+        "createdAt": "2026-06-11T09:02:00Z",
+        "meta": {"commitMessage": "docs: env var", "commitAuthor": "52nvjj7ynb-droid", "branch": "main"},
+        "service": {"id": "26c70ef1-1ff1-4211-9f6f-7155a47f3a2c", "name": "web"}
+      }
+    ]
+  },
+  "context": {
+    "surfaced_correlation_ids": []
+  }
+}

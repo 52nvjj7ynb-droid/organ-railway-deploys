@@ -1,0 +1,20 @@
+{
+  "state": {
+    "deployments": [
+      {
+        "id": "dep-needs-approval-9999",
+        "status": "NEEDS_APPROVAL",
+        "createdAt": "2026-06-11T07:30:00Z",
+        "meta": {
+          "commitMessage": "fix(merge-queue): behind-pr-updater",
+          "commitAuthor": "52nvjj7ynb-droid",
+          "branch": "main"
+        },
+        "service": {"id": "3eccf769-7c65-4c06-97cd-0f9f05871dbd", "name": "worker"}
+      }
+    ]
+  },
+  "context": {
+    "surfaced_correlation_ids": ["dep-needs-approval-9999"]
+  }
+}

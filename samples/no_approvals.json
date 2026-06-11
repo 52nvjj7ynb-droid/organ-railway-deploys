@@ -1,0 +1,23 @@
+{
+  "state": {
+    "deployments": [
+      {
+        "id": "dep-success-1",
+        "status": "SUCCESS",
+        "createdAt": "2026-06-11T08:00:00Z",
+        "meta": {"commitMessage": "fix: cache key", "commitAuthor": "jdogweb", "branch": "main"},
+        "service": {"id": "26c70ef1-1ff1-4211-9f6f-7155a47f3a2c", "name": "web"}
+      },
+      {
+        "id": "dep-building-1",
+        "status": "BUILDING",
+        "createdAt": "2026-06-11T08:05:00Z",
+        "meta": {"commitMessage": "chore: bump deps", "commitAuthor": "jdogweb", "branch": "main"},
+        "service": {"id": "26c70ef1-1ff1-4211-9f6f-7155a47f3a2c", "name": "web"}
+      }
+    ]
+  },
+  "context": {
+    "surfaced_correlation_ids": []
+  }
+}
