@@ -89,6 +89,9 @@ jobs:
               print(f'{name}: needs={out[\"needs_approval_count\"]} new={out[\"new_action_count\"]}')
           "
 
+      - name: Check ports.json connection manifest
+        run: python check_ports.py
+
       - name: Run unit tests
         run: |
           python -m pytest test_organ.py -v --tb=short

@@ -1,0 +1,11 @@
+{
+  "_comment": "Vendored type vocabulary. The canonical source is the orchestrator repo's types.json (Data-Flow-Advisory/orchestrator @ feat/drift-gate), which is unreachable from this organ's CI (404 at fetch time — the whole orchestrator repo currently resolves 404). Until the orchestrator publishes a stable, fetchable types.json, this organ vendors the JSON-primitive vocabulary so the conformance check is self-contained. Every type name here is a JSON Schema primitive; reconcile with the orchestrator vocabulary when it becomes readable (see PR notes).",
+  "types": {
+    "string": {"json": "string", "description": "A text value."},
+    "integer": {"json": "integer", "description": "A whole number."},
+    "number": {"json": "number", "description": "A numeric value (int or float)."},
+    "boolean": {"json": "boolean", "description": "true or false."},
+    "object": {"json": "object", "description": "A JSON object / mapping."},
+    "array": {"json": "array", "description": "An ordered list of values."}
+  }
+}

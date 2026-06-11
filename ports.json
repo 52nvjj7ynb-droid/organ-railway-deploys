@@ -1,0 +1,12 @@
+{
+  "inputs": [
+    {"name": "deployments", "type": "array", "required": false}
+  ],
+  "outputs": [
+    {"name": "actions", "type": "array"},
+    {"name": "needs_approval", "type": "array"},
+    {"name": "needs_approval_count", "type": "integer"},
+    {"name": "new_action_count", "type": "integer"},
+    {"name": "has_new", "type": "boolean"}
+  ]
+}
